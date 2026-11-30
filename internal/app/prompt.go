@@ -137,6 +137,11 @@ func (p hostKeyPrompter) ConfirmNewHost(k sshcore.KeyInfo) (sshcore.TrustDecisio
 	return p.bridge.confirmHostKey(p.hostID, k)
 }
 
+// hostKeyPrompter is the GUI's answer to a key it has never seen: the dialog.
+func (b *promptBridge) hostKeyPrompter(hostID string) sshcore.Prompter {
+	return hostKeyPrompter{bridge: b, hostID: hostID}
+}
+
 func (b *promptBridge) confirmHostKey(hostID string, k sshcore.KeyInfo) (sshcore.TrustDecision, error) {
 	id := b.nextID()
 	ch := make(chan sshcore.TrustDecision, 1)

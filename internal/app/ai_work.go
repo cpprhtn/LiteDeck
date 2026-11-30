@@ -245,6 +245,9 @@ func (a *App) aroundAICall(ctx context.Context, tool string, args map[string]any
 
 	ctx, note := withAINote(ctx)
 	value, err := call(ctx)
+	// Here rather than in each tool: every one of them can meet a server
+	// that is not connected, and the answer is the same for all of them.
+	err = explainNotConnected(tool, err)
 
 	rec.Ended = time.Now().UnixMilli()
 	note.mu.Lock()

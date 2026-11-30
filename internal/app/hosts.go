@@ -112,6 +112,13 @@ func (a *App) ImportSSHConfig() (ImportSSHConfigResult, error) {
 
 // ConnectHost opens a connection, prompting for whatever it needs on the way.
 func (a *App) ConnectHost(hostID string) error {
+	return a.connectHost(hostID, a.prompts)
+}
+
+// connectHost dials hostID, asking ask for anything the saved configuration
+// does not already answer. The GUI passes the prompt bridge; the MCP path
+// passes one that never asks anybody (connect_unattended.go).
+func (a *App) connectHost(hostID string, ask credAsker) error {
 	h, ok := a.hosts.Get(hostID)
 	if !ok {
 		return fmt.Errorf("app: no host with ID %q", hostID)
@@ -120,11 +127,11 @@ func (a *App) ConnectHost(hostID string) error {
 		return nil
 	}
 
-	auth, err := a.authMethods(h)
+	auth, err := a.authMethods(h, ask)
 	if err != nil {
 		return err
 	}
-	known, err := a.knownHosts(hostID)
+	known, err := a.knownHosts(hostID, ask)
 	if err != nil {
 		return err
 	}
@@ -133,7 +140,7 @@ func (a *App) ConnectHost(hostID string) error {
 	// own password to type, both asked for before the target's. Reusing the
 	// same two builders is what keeps it that way — a shortcut here would be a
 	// bastion whose host key nobody checks (§7.1).
-	jumpCfg, err := a.jumpConfig(h)
+	jumpCfg, err := a.jumpConfig(h, ask)
 	if err != nil {
 		return err
 	}
@@ -196,18 +203,18 @@ func (a *App) HostState(hostID string) string {
 }
 
 // jumpConfig builds the bastion leg, or nil when the host is dialled directly.
-func (a *App) jumpConfig(h config.Host) (*sshcore.HostConfig, error) {
+func (a *App) jumpConfig(h config.Host, ask credAsker) (*sshcore.HostConfig, error) {
 	jump, ok, err := h.JumpHost()
 	if err != nil || !ok {
 		return nil, err
 	}
-	auth, err := a.authMethods(jump)
+	auth, err := a.authMethods(jump, ask)
 	if err != nil {
 		return nil, err
 	}
 	// Keyed on the bastion's own ID, so its password lands under its own entry
 	// in the keychain rather than overwriting the target's.
-	known, err := a.knownHosts(jump.ID)
+	known, err := a.knownHosts(jump.ID, ask)
 	if err != nil {
 		return nil, err
 	}
@@ -224,8 +231,9 @@ func (a *App) jumpConfig(h config.Host) (*sshcore.HostConfig, error) {
 	}, nil
 }
 
-// knownHosts builds the §7.1 verifier, wired to the GUI dialog.
-func (a *App) knownHosts(hostID string) (ssh.HostKeyCallback, error) {
+// knownHosts builds the §7.1 verifier. A key it has never seen goes to ask —
+// the GUI dialog, or a refusal on the unattended path.
+func (a *App) knownHosts(hostID string, ask credAsker) (ssh.HostKeyCallback, error) {
 	dir := a.configDir
 	if dir == "" {
 		var err error
@@ -235,7 +243,7 @@ func (a *App) knownHosts(hostID string) (ssh.HostKeyCallback, error) {
 	}
 	kh, err := sshcore.NewKnownHosts(
 		config.KnownHostsPath(dir),
-		hostKeyPrompter{bridge: a.prompts, hostID: hostID},
+		ask.hostKeyPrompter(hostID),
 	)
 	if err != nil {
 		return nil, err
@@ -244,8 +252,9 @@ func (a *App) knownHosts(hostID string) (ssh.HostKeyCallback, error) {
 }
 
 // authMethods turns a host's configured preferences into ssh.AuthMethods, in
-// the order the user listed them.
-func (a *App) authMethods(h config.Host) ([]ssh.AuthMethod, error) {
+// the order the user listed them. Whatever is not in the keychain is asked of
+// ask.
+func (a *App) authMethods(h config.Host, ask credAsker) ([]ssh.AuthMethod, error) {
 	var methods []ssh.AuthMethod
 
 	for _, m := range h.Auth {
@@ -260,7 +269,7 @@ func (a *App) authMethods(h config.Host) ([]ssh.AuthMethod, error) {
 		case config.AuthKey:
 			am, err := sshcore.PublicKeyFile(
 				h.IdentityFile,
-				a.prompts.secretFunc(h.ID, secret.KindPassphrase,
+				ask.secretFunc(h.ID, secret.KindPassphrase,
 					i18n.T("%s의 패스프레이즈", h.IdentityFile)),
 			)
 			if err != nil {
@@ -270,7 +279,7 @@ func (a *App) authMethods(h config.Host) ([]ssh.AuthMethod, error) {
 
 		case config.AuthPassword:
 			methods = append(methods, sshcore.Password(
-				a.prompts.secretFunc(h.ID, secret.KindPassword,
+				ask.secretFunc(h.ID, secret.KindPassword,
 					i18n.T("%s@%s 비밀번호", h.User, h.Hostname)),
 			))
 		}
@@ -278,7 +287,7 @@ func (a *App) authMethods(h config.Host) ([]ssh.AuthMethod, error) {
 
 	// Always offered last: the server decides whether to use it, and this is
 	// the path OTP and 2FA arrive on (§7.3).
-	methods = append(methods, sshcore.KeyboardInteractive(a.prompts.challengeFunc(h.ID)))
+	methods = append(methods, sshcore.KeyboardInteractive(ask.challengeFunc(h.ID)))
 
 	if len(methods) == 0 {
 		return nil, fmt.Errorf("app: host %q has no usable authentication method", h.Label())

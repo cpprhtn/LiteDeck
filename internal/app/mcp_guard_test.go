@@ -346,6 +346,14 @@ func TestEveryToolIsAnnotated(t *testing.T) {
 			}
 			continue
 		}
+		// Opening a connection changes LiteDeck's state but nothing on any
+		// server, and doing it twice is doing it once.
+		if tool.Name == "host_connect" {
+			if ann.ReadOnly || ann.Destructive || !ann.Idempotent {
+				t.Errorf("%s is annotated %+v", tool.Name, *ann)
+			}
+			continue
+		}
 		// A change marked read-only would be waved through by a client that
 		// trusts the hint. That is the one mistake here that costs something.
 		if ann.ReadOnly || !ann.Destructive {

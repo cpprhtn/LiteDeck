@@ -55,8 +55,10 @@ func registered(t *testing.T, a *App) *mcp.Server {
 // tests had. Changing this list should be a deliberate edit, in both directions.
 func TestToolSetIsExactlyWhatWasDesigned(t *testing.T) {
 	want := map[string]bool{
-		// Discovery.
-		"hosts_list": true,
+		// Discovery, and getting a shared server connected from another device.
+		// See TestHostConnectAsksNobody.
+		"hosts_list":   true,
+		"host_connect": true,
 		// Diagnosis. health_snapshot answers most questions in one round trip;
 		// the rest are the drill-down.
 		"health_snapshot": true,
