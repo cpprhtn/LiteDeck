@@ -88,7 +88,7 @@ func (u *unattended) secretFunc(hostID string, kind secret.Kind, _ string) func(
 		}
 		switch kind {
 		case secret.KindPassphrase:
-			return "", u.need("the passphrase for its key file, which is not saved in LiteDeck")
+			return "", u.need("the password for its key file, which is not saved in LiteDeck")
 		default:
 			return "", u.need("its login password, which is not saved in LiteDeck")
 		}

@@ -202,8 +202,8 @@ func (a *App) registerMCPTools(s *mcp.Server) {
 		Annotations: mcp.Changes(false, true),
 		Description: "Connect LiteDeck to a shared server that is not connected yet, so the other " +
 			"tools can reach it. hosts_list shows each server's state. It uses only what the " +
-			"user already set up in LiteDeck — ssh-agent, a key file, a password or passphrase " +
-			"saved in the keychain, a host key this computer already trusts — and never shows " +
+			"user already set up in LiteDeck — ssh-agent, a key file, a password saved in the " +
+			"keychain for the login or the key, a host key this computer already trusts — and never shows " +
 			"a dialog or waits for anyone. If the connection would need a person (a host key " +
 			"never seen before, a password that is not saved, a 2FA code), it stops and says " +
 			"which; the user then has to connect it once in LiteDeck. Nothing on the server " +
