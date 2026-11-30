@@ -47,7 +47,7 @@ type Host struct {
 
 	// Source records where the entry came from, so an ssh_config re-import can
 	// tell its own entries from hand-made ones.
-	Source string `json:"source,omitempty"` // "", "ssh_config"
+	Source string `json:"source,omitempty"` // "", "ssh_config", "tailscale"
 
 	// LegacyID is the ID this host had before it was given a UUID (§6).
 	//

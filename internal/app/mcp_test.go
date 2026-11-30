@@ -59,6 +59,10 @@ func TestToolSetIsExactlyWhatWasDesigned(t *testing.T) {
 		// See TestHostConnectAsksNobody.
 		"hosts_list":   true,
 		"host_connect": true,
+		// Registering the machines on this computer's tailnet. Reads the local
+		// tailscale CLI, adds hosts that are not shared. See tailscale_test.go.
+		"tailscale_peers":     true,
+		"tailscale_add_hosts": true,
 		// Diagnosis. health_snapshot answers most questions in one round trip;
 		// the rest are the drill-down.
 		"health_snapshot": true,
@@ -703,8 +707,11 @@ func TestHostsListWorksBeforeAnythingIsShared(t *testing.T) {
 func TestEveryServerToolRequiresAHost(t *testing.T) {
 	a := appWithSettings(t)
 	for _, tool := range registered(t, a).Tools() {
-		if tool.Name == "hosts_list" {
-			continue // the discovery entry point, deliberately argument-free
+		switch tool.Name {
+		case "hosts_list", "tailscale_peers", "tailscale_add_hosts":
+			// Discovery and registration. They touch this computer's own state,
+			// never a server, so there is no host to name.
+			continue
 		}
 		schema := tool.InputSchema
 		required, _ := schema["required"].([]string)

@@ -49,6 +49,20 @@ Connect at this screen — which nobody on the other device can do.
 - There is no argument for a password, so there is no path for a model to hand one over.
 - A tool called on a server that is not connected says to call `host_connect` first.
 
+**Two Tailscale tools**: `tailscale_peers` and `tailscale_add_hosts`, for "add the servers on this
+computer's tailnet to LiteDeck". They read `tailscale status --json` from the `tailscale` CLI
+installed here.
+
+- **Only tailnet peers** can be added. There is no argument for an arbitrary address, so a client
+  cannot plant an entry called "prod" pointing somewhere else and wait for a password to be typed.
+- Tailscale does not know the login user, so the client **asks you** and passes it.
+- Added hosts go into a `Tailscale` folder in the sidebar and are **not shared with AI clients.**
+  Sharing is still switched on in LiteDeck, by a person. Registering widens nothing an AI reaches.
+- **The host key is not trusted on Tailscale's word.** The first connection needs a person at this
+  computer to confirm the fingerprint, the same as a host added by hand.
+- A machine already registered (same address, MagicDNS name or machine name) is left alone, and
+  devices with no SSH server, such as phones, are skipped. Not available in server mode.
+
 **They can be undone.** Before MCP overwrites or deletes a file, the previous contents are kept
 **on this machine**, and the **Changed files** tab or the [AI work screen](#the-ai-work-screen)
 restores them. When you have told it to stop asking and walked away, this is what you have instead

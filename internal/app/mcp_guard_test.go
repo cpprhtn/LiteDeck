@@ -330,6 +330,7 @@ func TestEveryToolIsAnnotated(t *testing.T) {
 		"hosts_list": true, "health_snapshot": true, "sys_stats": true, "svc_list": true,
 		"svc_logs": true, "proc_list": true, "container_list": true, "container_logs": true,
 		"net_ports": true, "sessions_list": true, "fs_list": true, "fs_read": true,
+		"tailscale_peers": true,
 	}
 	for _, tool := range registered(t, appWithSettings(t)).Tools() {
 		ann := tool.Annotations
@@ -346,9 +347,9 @@ func TestEveryToolIsAnnotated(t *testing.T) {
 			}
 			continue
 		}
-		// Opening a connection changes LiteDeck's state but nothing on any
-		// server, and doing it twice is doing it once.
-		if tool.Name == "host_connect" {
+		// Opening a connection or adding a host changes LiteDeck's state but
+		// nothing on any server, and doing it twice is doing it once.
+		if tool.Name == "host_connect" || tool.Name == "tailscale_add_hosts" {
 			if ann.ReadOnly || ann.Destructive || !ann.Idempotent {
 				t.Errorf("%s is annotated %+v", tool.Name, *ann)
 			}

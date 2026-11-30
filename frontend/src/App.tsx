@@ -263,14 +263,19 @@ export default function App() {
       if (s.state === 'disconnected') forgetMetrics(s.hostId)
       if (s.error) setError(s.error)
     })
+    // Hosts added from outside the editor — an AI client registering the
+    // machines on this computer's tailnet (tailscale.go). Without this they
+    // exist in hosts.json and nowhere on screen until something else reloads.
+    const offHosts = on('hosts:changed', () => void reloadHosts())
     return () => {
       offKey()
       offWarn()
       offSecret()
       offWrite()
       offState()
+      offHosts()
     }
-  }, [])
+  }, [reloadHosts])
 
   // A dot on the rail while an AI client is at work, so somebody on another
   // screen knows there is something to watch. Two quiet minutes and it goes.
