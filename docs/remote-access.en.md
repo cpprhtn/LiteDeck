@@ -133,6 +133,14 @@ Claude Code ──local HTTP──▶ LiteDeck ──Tailscale (WireGuard)──
 - Approval dialogs appear on the laptop. If you are stepping away, read the bypass mode and
   the undo list in the [MCP doc](mcp.en.md) first.
 
+### Letting Claude register them
+
+With Tailscale running on this computer, steps 3 and 4 above need not be done by hand. Ask an MCP
+client to "add the servers on this computer's tailnet to LiteDeck": it lists the machines with
+`tailscale_peers`, asks you for the login user, and registers them with `tailscale_add_hosts`. They
+land in a `Tailscale` folder and are **not shared with AI clients.** Sharing, and confirming the
+fingerprint on the first connection, are still yours. The [MCP doc](mcp.en.md) has the details.
+
 ## Several servers behind a subnet router
 
 If there are several machines at home and you would rather not install Tailscale on all of

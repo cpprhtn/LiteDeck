@@ -231,6 +231,93 @@ func (a *App) registerMCPTools(s *mcp.Server) {
 	})
 
 	s.Register(mcp.Tool{
+		Name:        "tailscale_peers",
+		Annotations: mcp.ReadOnly(),
+		Description: "List the machines on this computer's Tailscale network (tailnet), read from " +
+			"the tailscale CLI here: name, MagicDNS name, 100.x address, OS, whether it is " +
+			"online, and whether it is already registered in LiteDeck. Use it before " +
+			"tailscale_add_hosts when the user asks to add their tailnet servers. It reads " +
+			"nothing from any server.",
+		InputSchema: obj(map[string]any{}),
+		Handler: func(ctx context.Context, _ map[string]any) (any, error) {
+			st, err := a.tailnet(ctx)
+			if err != nil {
+				return nil, err
+			}
+			hosts := a.hosts.List()
+			peers := make([]map[string]any, 0, len(st.Peer))
+			for _, p := range st.peers() {
+				peers = append(peers, peerView(p, hosts))
+			}
+			out := map[string]any{"peers": peers}
+			if st.Self != nil {
+				out["self"] = st.Self.HostName
+			}
+			if st.MagicDNSSuffix != "" {
+				out["magicDNSSuffix"] = st.MagicDNSSuffix
+			}
+			return out, nil
+		},
+	})
+
+	s.Register(mcp.Tool{
+		Name:        "tailscale_add_hosts",
+		Annotations: mcp.Changes(false, true),
+		Description: "Register machines from this computer's tailnet as LiteDeck hosts, so the " +
+			"user does not have to type them in. Only peers tailscale_peers lists can be added — " +
+			"there is no way to add an arbitrary address. Ask the user for the login user name " +
+			"first; Tailscale does not know it. Machines already registered are left alone. " +
+			"Added hosts land in a \"Tailscale\" folder and are NOT shared with AI clients: " +
+			"the user shares each one in LiteDeck, and until then the other tools refuse it. " +
+			"The first connection to each also needs the user at this computer once, to " +
+			"confirm its host key.",
+		InputSchema: obj(map[string]any{
+			"peers": map[string]any{
+				"type":        "array",
+				"items":       map[string]any{"type": "string"},
+				"description": "Machine names, MagicDNS names or 100.x addresses, as tailscale_peers gives them.",
+			},
+			"user": map[string]any{"type": "string", "description": "Login user on those machines. The same for every peer in this call."},
+			"port": map[string]any{"type": "integer", "description": "SSH port. Default 22."},
+			"useDNSName": map[string]any{"type": "boolean", "description": "Register the MagicDNS name " +
+				"instead of the 100.x address. Default false. Pick one and stay with it: the host key " +
+				"is recorded per address, so the same machine under both asks twice."},
+		}, "peers", "user"),
+		Handler: func(ctx context.Context, args map[string]any) (any, error) {
+			user := str(args, "user")
+			if user == "" {
+				return nil, fmt.Errorf("user is required: ask the user which account to log in " +
+					"as on these machines")
+			}
+			raw, _ := args["peers"].([]any)
+			var names []string
+			for _, v := range raw {
+				if name, ok := v.(string); ok && strings.TrimSpace(name) != "" {
+					names = append(names, strings.TrimSpace(name))
+				}
+			}
+			if len(names) == 0 {
+				return nil, fmt.Errorf("peers is required: call tailscale_peers and pass the names to add")
+			}
+			if len(names) > 50 {
+				return nil, fmt.Errorf("at most 50 peers per call")
+			}
+			port := num(args, "port", 22, 65535)
+			useDNS, _ := args["useDNSName"].(bool)
+			results, err := a.addTailnetPeers(ctx, names, user, port, useDNS)
+			if err != nil {
+				return nil, err
+			}
+			return map[string]any{
+				"results": results,
+				"note": "Added hosts are not shared with AI clients. Tell the user to share the " +
+					"ones they want in LiteDeck, and that each needs one connection from this " +
+					"computer to confirm its host key.",
+			}, nil
+		},
+	})
+
+	s.Register(mcp.Tool{
 		Name:        "health_snapshot",
 		Annotations: mcp.ReadOnly(),
 		Description: "One call for 'is this server alright': CPU, memory, disk, failed units, " +

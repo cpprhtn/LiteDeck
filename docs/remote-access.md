@@ -126,6 +126,14 @@ Claude Code ──로컬 HTTP──▶ LiteDeck ──Tailscale(WireGuard)──
 - 승인창은 노트북에 뜹니다. 자리를 비울 거라면 [MCP 문서](mcp.md)의 통과 모드와 되돌리기를
   먼저 읽어보세요
 
+### 등록을 Claude에게 맡기기
+
+이 PC에 Tailscale이 켜져 있으면, 위 3·4번을 손으로 할 필요가 없습니다. MCP로 붙은 클라이언트에게
+"이 PC tailnet에 있는 서버들 LiteDeck에 등록해 줘"라고 하면 `tailscale_peers`로 기기 목록을 보고,
+로그인 사용자를 물은 뒤 `tailscale_add_hosts`로 등록합니다. 등록된 호스트는 `Tailscale` 폴더에
+들어가고 **AI에는 공유되지 않습니다.** 공유와 첫 연결의 지문 확인은 여전히 사람이 합니다.
+자세한 범위는 [MCP 문서](mcp.md)에 있습니다.
+
 ## 서브넷 라우터로 서버 여러 대
 
 집에 서버가 여러 대인데 전부에 Tailscale을 깔고 싶지 않다면, 한 대를
