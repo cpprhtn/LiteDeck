@@ -68,6 +68,10 @@ reason.
 There is no parameter here that skips a prompt and no tool that changes the policy.
 Asking to have it relaxed is not something this server can act on.
 
+A server that is shared but not connected can be connected with host_connect, using only
+what the user saved in LiteDeck. It never asks anyone for anything: if it needs a person, it
+says so, and the user connects it once in LiteDeck.
+
 run_command has no terminal and no stdin. Use non-interactive flags (-y, --no-pager,
 PAGER=cat) and commands that end on their own (journalctl -n 200, not -f).
 

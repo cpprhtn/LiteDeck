@@ -198,6 +198,39 @@ func (a *App) registerMCPTools(s *mcp.Server) {
 	})
 
 	s.Register(mcp.Tool{
+		Name:        "host_connect",
+		Annotations: mcp.Changes(false, true),
+		Description: "Connect LiteDeck to a shared server that is not connected yet, so the other " +
+			"tools can reach it. hosts_list shows each server's state. It uses only what the " +
+			"user already set up in LiteDeck — ssh-agent, a key file, a password saved in the " +
+			"keychain for the login or the key, a host key this computer already trusts — and never shows " +
+			"a dialog or waits for anyone. If the connection would need a person (a host key " +
+			"never seen before, a password that is not saved, a 2FA code), it stops and says " +
+			"which; the user then has to connect it once in LiteDeck. Nothing on the server " +
+			"changes, and a server that is already connected returns at once.",
+		InputSchema: obj(map[string]any{"hostId": hostArg}, "hostId"),
+		Handler: func(_ context.Context, args map[string]any) (any, error) {
+			id, err := a.mcpHost(args)
+			if err != nil {
+				return nil, err
+			}
+			h, _ := a.hosts.Get(id)
+			if a.HostState(id) == "connected" {
+				return map[string]any{"hostId": id, "label": h.Label(), "state": "connected",
+					"note": "already connected"}, nil
+			}
+			needs, err := a.connectUnattended(id)
+			if len(needs) > 0 {
+				return nil, needsPersonError(h.Label(), needs)
+			}
+			if err != nil {
+				return nil, fmt.Errorf("could not connect to %s: %v", h.Label(), err)
+			}
+			return map[string]any{"hostId": id, "label": h.Label(), "state": a.HostState(id)}, nil
+		},
+	})
+
+	s.Register(mcp.Tool{
 		Name:        "health_snapshot",
 		Annotations: mcp.ReadOnly(),
 		Description: "One call for 'is this server alright': CPU, memory, disk, failed units, " +

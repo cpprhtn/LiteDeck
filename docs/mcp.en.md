@@ -35,6 +35,20 @@ On a Windows server, paths can be given as `C:\Users\me\a.txt` or `C:/Users/me/a
 **Six write tools**: `svc_control` (start/stop/restart), `container_control`, `proc_signal`
 (TERM/KILL), `fs_write`, `fs_delete` and `run_command`.
 
+**One connect tool**: `host_connect`. It is for working from another device through an agent on
+this computer. The agent could start LiteDeck, but a server only connected once somebody clicked
+Connect at this screen — which nobody on the other device can do.
+
+- **Only servers you shared.** Sharing is still switched on in LiteDeck and nowhere else.
+- **Only what is already saved:** ssh-agent, a key file, a password or passphrase in the keychain,
+  a host key this computer already trusts.
+- **It asks nobody.** If it would need a host key nobody has seen, a password that is not saved
+  or a 2FA code, it raises no dialog: it stops and says what was missing. Connect the server once
+  on this computer, trusting the key "always" and ticking "remember" for the password, and from
+  then on it connects with nobody there.
+- There is no argument for a password, so there is no path for a model to hand one over.
+- A tool called on a server that is not connected says to call `host_connect` first.
+
 **They can be undone.** Before MCP overwrites or deletes a file, the previous contents are kept
 **on this machine**, and the **Changed files** tab or the [AI work screen](#the-ai-work-screen)
 restores them. When you have told it to stop asking and walked away, this is what you have instead
